@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>DeepVoice — Microphone Permission</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f0f13;
+      color: #e0e0e0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #1a1a24;
+      border-radius: 12px;
+      padding: 2rem;
+      max-width: 480px;
+      text-align: center;
+    }
+    h2 { color: #6c5ce7; margin: 0 0 0.5rem; }
+    p { color: #8888a0; font-size: 14px; line-height: 1.6; }
+    #status { margin-top: 1rem; font-weight: 600; font-size: 15px; }
+    .success { color: #00b894; }
+    .error { color: #e17055; }
+    .waiting { color: #fdcb6e; }
+    button {
+      margin-top: 1rem;
+      padding: 10px 24px;
+      border: none;
+      border-radius: 8px;
+      background: #6c5ce7;
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.88; }
+    .hint {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #12121a;
+      border-radius: 8px;
+      border-left: 3px solid #fdcb6e;
+      text-align: left;
+      font-size: 13px;
+      color: #aaa;
+      line-height: 1.6;
+    }
+    .hint strong { color: #e0e0e0; }
+    #retry-btn { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>DeepVoice</h2>
+    <p>This extension needs microphone access so the AI agent can hear you during meetings.</p>
+    <div id="status" class="waiting">Checking microphone permission...</div>
+    <button id="retry-btn" onclick="requestMic()">Allow Microphone</button>
+    <div id="hint" class="hint" style="display:none"></div>
+  </div>
+  <script>
+    var statusEl = document.getElementById('status');
+    var retryBtn = document.getElementById('retry-btn');
+    var hintEl = document.getElementById('hint');
+
+    // Check current permission state first
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'microphone' }).then(function(result) {
+        console.log('Mic permission state:', result.state);
+        if (result.state === 'granted') {
+          onGranted();
+        } else if (result.state === 'denied') {
+          onDenied();
+        } else {
+          // 'prompt' — show button for user to click
+          statusEl.textContent = 'Click the button below to allow microphone access.';
+          retryBtn.style.display = 'inline-block';
+        }
+      }).catch(function() {
+        // permissions.query not supported for microphone — just try requesting
+        statusEl.textContent = 'Click the button below to allow microphone access.';
+        retryBtn.style.display = 'inline-block';
+      });
+    } else {
+      statusEl.textContent = 'Click the button below to allow microphone access.';
+      retryBtn.style.display = 'inline-block';
+    }
+
+    function requestMic() {
+      statusEl.textContent = 'Requesting microphone...';
+      statusEl.className = 'waiting';
+      retryBtn.style.display = 'none';
+      hintEl.style.display = 'none';
+
+      navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+        .then(function(stream) {
+          stream.getTracks().forEach(function(t) { t.stop(); });
+          onGranted();
+        })
+        .catch(function(err) {
+          console.error('getUserMedia error:', err.name, err.message);
+          if (err.name === 'NotAllowedError') {
+            onDenied();
+          } else {
+            statusEl.textContent = 'Error: ' + err.message;
+            statusEl.className = 'error';
+            retryBtn.textContent = 'Try Again';
+            retryBtn.style.display = 'inline-block';
+          }
+        });
+    }
+
+    function onGranted() {
+      statusEl.textContent = 'Microphone access granted! You can close this tab.';
+      statusEl.className = 'success';
+      retryBtn.style.display = 'none';
+      hintEl.style.display = 'none';
+      chrome.runtime.sendMessage({ type: 'MIC_PERMISSION_GRANTED' });
+      setTimeout(function() { window.close(); }, 1500);
+    }
+
+    function onDenied() {
+      statusEl.textContent = 'Microphone access is blocked.';
+      statusEl.className = 'error';
+      retryBtn.style.display = 'none';
+      hintEl.style.display = 'block';
+      hintEl.innerHTML =
+        '<strong>To fix this:</strong><br>' +
+        '1. Look for a <strong>camera/mic icon</strong> in the address bar (right side) and click it to allow<br>' +
+        '2. Or go to <strong>chrome://settings/content/microphone</strong> and make sure it\'s not blocked<br>' +
+        '3. Then reload this page and try again';
+      chrome.runtime.sendMessage({ type: 'MIC_PERMISSION_DENIED' });
+    }
+  </script>
+</body>
+</html>

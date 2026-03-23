@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepVoice — Meet Agent Bridge</title>
+  <style>
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #0f0f13;
+      --card: #1a1a24;
+      --accent: #6c5ce7;
+      --accent-dim: rgba(108, 92, 231, 0.15);
+      --text: #e0e0e0;
+      --text-muted: #8888a0;
+      --border: #2a2a3a;
+      --agent-backend: #00b894;
+      --agent-frontend: #0984e3;
+      --agent-devops: #fdcb6e;
+      --agent-qa: #e17055;
+      --agent-docs: #74b9ff;
+      --agent-data: #a29bfe;
+      --agent-security: #fd79a8;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ──────────────────────────────────────────── */
+    header {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+    }
+
+    header h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header h1 span {
+      color: var(--accent);
+    }
+
+    header .subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Control Panel ───────────────────────────────────── */
+    .control-panel {
+      padding: 1rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .control-panel input {
+      flex: 1 1 320px;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .control-panel input:focus {
+      border-color: var(--accent);
+    }
+
+    .control-panel button {
+      padding: 0.6rem 1.4rem;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    .control-panel button:hover {
+      opacity: 0.88;
+    }
+
+    .control-panel button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #e17055;
+      transition: background 0.3s;
+    }
+
+    .status-badge[data-status="connecting"] .status-dot { background: #fdcb6e; }
+    .status-badge[data-status="connected"]  .status-dot { background: #00b894; }
+
+    /* ── Main Content ────────────────────────────────────── */
+    .main-content {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .panel {
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 0.75rem 1.25rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 1.25rem;
+    }
+
+    /* Scrollbar */
+    .panel-body::-webkit-scrollbar { width: 6px; }
+    .panel-body::-webkit-scrollbar-track { background: transparent; }
+    .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ── Transcript ──────────────────────────────────────── */
+    .transcript-entry {
+      margin-bottom: 0.9rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      background: var(--card);
+      border-left: 3px solid var(--accent);
+    }
+
+    .transcript-entry[data-role="user"] {
+      border-left-color: #0984e3;
+    }
+
+    .transcript-entry[data-role="agent"] {
+      border-left-color: var(--accent);
+    }
+
+    .transcript-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.3rem;
+    }
+
+    .transcript-role {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .transcript-entry[data-role="user"] .transcript-role  { color: #0984e3; }
+    .transcript-entry[data-role="agent"] .transcript-role  { color: var(--accent); }
+
+    .transcript-time {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .transcript-text {
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .empty-state {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* ── Agent Teams ─────────────────────────────────────── */
+    .agent-group {
+      margin-bottom: 1.1rem;
+    }
+
+    .agent-group-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .agent-handle {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      color: #fff;
+    }
+
+    .agent-handle[data-agent="backend"]  { background: var(--agent-backend); }
+    .agent-handle[data-agent="frontend"] { background: var(--agent-frontend); }
+    .agent-handle[data-agent="devops"]   { background: var(--agent-devops); color: #1a1a24; }
+    .agent-handle[data-agent="qa"]       { background: var(--agent-qa); }
+    .agent-handle[data-agent="docs"]     { background: var(--agent-docs); color: #1a1a24; }
+    .agent-handle[data-agent="data"]     { background: var(--agent-data); }
+    .agent-handle[data-agent="security"] { background: var(--agent-security); }
+
+    .task-count {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .task-item {
+      padding: 0.5rem 0.75rem;
+      margin-bottom: 0.35rem;
+      border-radius: 6px;
+      background: var(--card);
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .task-description {
+      flex: 1;
+      line-height: 1.4;
+    }
+
+    .task-status {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .task-status[data-status="queued"]      { background: rgba(253, 203, 110, 0.15); color: #fdcb6e; }
+    .task-status[data-status="in-progress"] { background: rgba(9, 132, 227, 0.15);   color: #0984e3; }
+    .task-status[data-status="done"]        { background: rgba(0, 184, 148, 0.15);    color: #00b894; }
+
+    /* ── Bottom Bar ──────────────────────────────────────── */
+    .bottom-bar {
+      padding: 0.6rem 2rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .bottom-bar .info-group {
+      display: flex;
+      gap: 1.5rem;
+    }
+
+    /* ── Responsive ──────────────────────────────────────── */
+    @media (max-width: 860px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+
+      .control-panel {
+        padding: 0.75rem 1rem;
+      }
+
+      header {
+        padding: 1rem;
+      }
+
+      .bottom-bar {
+        padding: 0.6rem 1rem;
+        flex-direction: column;
+        gap: 0.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <h1><span>DeepVoice</span> — Meet Agent Bridge</h1>
+    <span class="subtitle">Real-time AI orchestrator for Google Meet sessions</span>
+  </header>
+
+  <!-- Control Panel -->
+  <div class="control-panel">
+    <input
+      type="text"
+      id="meet-url"
+      placeholder="https://meet.google.com/xxx-xxxx-xxx"
+      autocomplete="off"
+    />
+    <button id="deploy-btn">Deploy Bot to Meeting</button>
+    <div class="status-badge" id="status-badge" data-status="disconnected">
+      <span class="status-dot"></span>
+      <span id="status-label">Disconnected</span>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Left: Live Transcript -->
+    <div class="panel" id="transcript-panel">
+      <div class="panel-header">Live Transcript</div>
+      <div class="panel-body" id="transcript-body">
+        <div class="empty-state" id="transcript-empty">
+          Waiting for meeting connection&hellip;
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Agent Teams -->
+    <div class="panel" id="agents-panel">
+      <div class="panel-header">Agent Teams</div>
+      <div class="panel-body" id="agents-body">
+        <div class="empty-state" id="agents-empty">
+          No agent dispatches yet
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Bar -->
+  <div class="bottom-bar">
+    <div class="info-group">
+      <span id="connection-info">Room: &mdash;</span>
+      <span id="participant-count">Participants: 0</span>
+    </div>
+    <span id="session-time">&mdash;</span>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

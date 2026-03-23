@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "DeepVoice Meet Bridge",
+  "version": "1.0.0",
+  "description": "Bridge Google Meet audio to Vocal Bridge AI orchestrator agent via LiveKit",
+  "permissions": [
+    "tabCapture",
+    "offscreen",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://localhost:3000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

@@ -1,0 +1,298 @@
+/* ============================================================
+   DeepVoice — Chrome Extension Popup Styles
+   ============================================================ */
+
+:root {
+  --bg: #0f0f13;
+  --card: #1a1a24;
+  --accent: #6c5ce7;
+  --text: #e0e0e0;
+  --muted: #8888a0;
+  --border: #2a2a3a;
+
+  --red: #e17055;
+  --green: #00b894;
+  --yellow: #fdcb6e;
+  --blue: #0984e3;
+  --light-blue: #74b9ff;
+  --purple: #a29bfe;
+  --pink: #fd79a8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 380px;
+  max-height: 560px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  margin: 0;
+  overflow: hidden;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  max-height: 560px;
+}
+
+/* ── Header ──────────────────────────────────────────────── */
+
+header {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+h1 {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+h1 .accent {
+  color: var(--accent);
+}
+
+.status {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  transition: background 0.2s ease;
+}
+
+.status-dot[data-status="connecting"] {
+  background: var(--yellow);
+}
+
+.status-dot[data-status="connected"] {
+  background: var(--green);
+}
+
+.status-dot.flash {
+  animation: dot-flash 0.4s ease;
+}
+
+@keyframes dot-flash {
+  0%   { opacity: 1; transform: scale(1); }
+  50%  { opacity: 0.4; transform: scale(1.4); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ── Controls ────────────────────────────────────────────── */
+
+.controls {
+  padding: 12px 16px;
+}
+
+button {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+button:hover {
+  opacity: 0.88;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.disconnect {
+  background: var(--red);
+}
+
+/* ── Sections ────────────────────────────────────────────── */
+
+.section {
+  border-top: 1px solid var(--border);
+}
+
+.section-header {
+  padding: 8px 16px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* ── Transcript ──────────────────────────────────────────── */
+
+.transcript-list,
+.agents-list {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 0 16px 8px;
+}
+
+.transcript-entry {
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--card);
+  border-left: 3px solid var(--border);
+}
+
+.transcript-entry[data-role="user"] {
+  border-left-color: var(--blue);
+}
+
+.transcript-entry[data-role="agent"] {
+  border-left-color: var(--accent);
+}
+
+.transcript-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.transcript-role {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.transcript-entry[data-role="user"] .transcript-role {
+  color: var(--blue);
+}
+
+.transcript-entry[data-role="agent"] .transcript-role {
+  color: var(--accent);
+}
+
+.transcript-time {
+  font-size: 9px;
+  color: var(--muted);
+  float: right;
+}
+
+.transcript-text {
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+/* ── Empty States ────────────────────────────────────────── */
+
+.empty {
+  text-align: center;
+  padding: 24px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ── Agent Teams ─────────────────────────────────────────── */
+
+.agent-group {
+  margin-bottom: 8px;
+}
+
+.agent-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.agent-handle {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: #fff;
+  display: inline-block;
+}
+
+/* Agent handle badge colours */
+.agent-handle[data-agent="backend"]  { background: var(--green); }
+.agent-handle[data-agent="frontend"] { background: var(--blue); }
+.agent-handle[data-agent="devops"]   { background: var(--yellow); color: #1a1a24; }
+.agent-handle[data-agent="qa"]       { background: var(--red); }
+.agent-handle[data-agent="docs"]     { background: var(--light-blue); color: #1a1a24; }
+.agent-handle[data-agent="data"]     { background: var(--purple); }
+.agent-handle[data-agent="security"] { background: var(--pink); }
+
+.task-count {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.task-item {
+  font-size: 11px;
+  padding: 4px 8px;
+  margin-top: 3px;
+  background: var(--card);
+  border-radius: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-description {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-status {
+  font-size: 9px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.task-status[data-status="queued"]    { color: var(--yellow); }
+.task-status[data-status="running"]   { color: var(--blue); }
+.task-status[data-status="done"]      { color: var(--green); }
+.task-status[data-status="error"]     { color: var(--red); }
+
+/* ── Scrollbar ───────────────────────────────────────────── */
+
+.transcript-list::-webkit-scrollbar,
+.agents-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.transcript-list::-webkit-scrollbar-track,
+.agents-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.transcript-list::-webkit-scrollbar-thumb,
+.agents-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
